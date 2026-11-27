@@ -1,0 +1,1 @@
+export const ACCOUNT_ID = Number(import.meta.env.VITE_ACCOUNT_ID || 1);

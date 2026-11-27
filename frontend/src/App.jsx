@@ -9,17 +9,9 @@ import Warehouses from "./pages/Warehouses";
 import Shipments from "./pages/Shipments";
 import Inventory from "./pages/Inventory";
 import InventoryTransactions from "./pages/InventoryTransactions";
-
-function PlaceholderPage({ title }) {
-  return (
-    <div>
-      <h1 className="text-2xl font-bold text-slate-800">{title}</h1>
-      <p className="mt-2 text-sm text-slate-500">
-        This module will be implemented in the upcoming phase.
-      </p>
-    </div>
-  );
-}
+import ImportPurchaseOrders from "./pages/ImportPurchaseOrders";
+import ImportHistory from "./pages/ImportHistory";
+import ImportBatchDetails from "./pages/ImportBatchDetails";
 
 function App() {
   return (
@@ -35,7 +27,10 @@ function App() {
           <Route path="/warehouses" element={<Warehouses />} />
           <Route path="/shipments" element={<Shipments />} />
           <Route path="/inventory" element={<Inventory />} />
-          <Route path="/inventory-transactions" element={<InventoryTransactions />}/>
+          <Route path="/inventory-transactions" element={<InventoryTransactions />} />
+          <Route path="/import-purchase-orders" element={<ImportPurchaseOrders />} />
+          <Route path="/import-history" element={<ImportHistory />} />
+          <Route path="/import-history/:batchId" element={<ImportBatchDetails />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

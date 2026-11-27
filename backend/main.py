@@ -10,6 +10,9 @@ from src.routes.purchase_orders import router as purchase_orders_router
 from src.routes.shipments import router as shipments_router
 from src.routes.inventory import router as inventory_router
 from src.routes.warehouse import router as warehouse_router
+from src.routes.files import router as files_router
+from src.routes.import_mapping import router as import_mapping_router
+from src.routes.import_history import router as import_history_router
 
 app = FastAPI(title="Manufacturing SaaS API")
 app.add_middleware(
@@ -31,6 +34,9 @@ app.include_router(purchase_orders_router)
 app.include_router(shipments_router)
 app.include_router(inventory_router)
 app.include_router(warehouse_router)
+app.include_router(files_router)
+app.include_router(import_mapping_router)
+app.include_router(import_history_router)
 
 @app.get("/")
 def root():

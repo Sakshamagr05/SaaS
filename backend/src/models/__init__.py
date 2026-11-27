@@ -10,6 +10,9 @@ from src.models.shipment import Shipment
 from src.models.shipment_items import ShipmentItem
 from src.models.inventory import Inventory
 from src.models.inventory_transaction import InventoryTransaction
+from src.models import import_batches
+from src.models import import_batch_errors
+
 __all__ = [
     "Account",
     "UserDetail",

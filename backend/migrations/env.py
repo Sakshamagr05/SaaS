@@ -13,6 +13,7 @@ from src.models import materials
 from src.models import suppliers
 from src.models import user_details
 from src.models.warehouse import Warehouse
+from src.models import uploaded_files
 
 config = context.config
 

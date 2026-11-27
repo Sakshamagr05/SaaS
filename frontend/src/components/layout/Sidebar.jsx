@@ -6,11 +6,10 @@ import {
   Warehouse,
   ShoppingCart,
   Truck,
-  Boxes,
-  ArrowLeftRight,
   Factory,
   ChevronLeft,
   History,
+  FileUp,
 } from "lucide-react";
 
 const navigation = [
@@ -26,6 +25,8 @@ const navigation = [
       { name: "Suppliers", path: "/suppliers", icon: Users },
       { name: "Materials", path: "/materials", icon: Package },
       { name: "Purchase Orders", path: "/purchase-orders", icon: ShoppingCart },
+      { name: "Import Purchase Orders", path: "/import-purchase-orders", icon: FileUp, },
+      { name: "Import History", path: "/import-history",icon: History },
     ],
   },
   {
