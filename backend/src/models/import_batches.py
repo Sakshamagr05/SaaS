@@ -37,7 +37,13 @@ class ImportBatch(BaseModel, table=True):
     )
 
     total_rows: int = Field(default=0)
+
+    # Legacy field: temporarily retained for PO compatibility.
     total_orders: int = Field(default=0)
+
+    # Generic count of imported business records.
+    total_records: int = Field(default=0)
+
     imported_count: int = Field(default=0)
     rejected_count: int = Field(default=0)
 

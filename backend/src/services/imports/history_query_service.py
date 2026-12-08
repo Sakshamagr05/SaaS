@@ -5,12 +5,14 @@ from sqlalchemy import func
 from src.models.import_batches import ImportBatch
 from src.models.import_batch_errors import ImportBatchError
 
+
 def get_import_history(
     session: Session,
     account_id: int,
     page: int = 1,
     page_size: int = 10,
     status: str | None = None,
+    import_type: str | None = None,
 ):
     # 1. Base query with account isolation
     statement = select(ImportBatch).where(
@@ -33,13 +35,23 @@ def get_import_history(
             ImportBatch.status == status
         )
 
-    # 3. Get total matching records
+    # 3. Apply optional import type filter
+    if import_type:
+        statement = statement.where(
+            ImportBatch.import_type == import_type
+        )
+
+        count_statement = count_statement.where(
+            ImportBatch.import_type == import_type
+        )
+
+    # 4. Get total matching records
     total = session.exec(count_statement).one()
 
-    # 4. Calculate pagination
+    # 5. Calculate pagination
     offset = (page - 1) * page_size
 
-    # 5. Fetch import batches
+    # 6. Fetch import batches
     batches = session.exec(
         statement
         .order_by(ImportBatch.started_at.desc())
@@ -47,7 +59,7 @@ def get_import_history(
         .limit(page_size)
     ).all()
 
-    # 6. Calculate total pages
+    # 7. Calculate total pages
     total_pages = (
         (total + page_size - 1) // page_size
         if total > 0
@@ -73,31 +85,43 @@ def get_import_batch_detail(
         ImportBatch.account_id == account_id,
     )
 
-    batch = session.exec(statement).first()
-
-    return batch
-
+    return session.exec(statement).first()
 
 
 def get_import_batch_errors(
     session: Session,
+    account_id: int,
     batch_id: int,
 ):
-    # 1. Fetch errors for this import batch
-    statement = select(ImportBatchError).where(
-        ImportBatchError.import_batch_id == batch_id
+    # 1. Scope errors through their parent batch.
+    statement = (
+        select(ImportBatchError)
+        .join(
+            ImportBatch,
+            ImportBatch.id == ImportBatchError.import_batch_id,
+        )
+        .where(
+            ImportBatch.id == batch_id,
+            ImportBatch.account_id == account_id,
+        )
     )
 
-    # 2. Count total errors
-    count_statement = select(
-        func.count(ImportBatchError.id)
-    ).where(
-        ImportBatchError.import_batch_id == batch_id
+    # 2. Count errors using the same account-scoped condition.
+    count_statement = (
+        select(func.count(ImportBatchError.id))
+        .join(
+            ImportBatch,
+            ImportBatch.id == ImportBatchError.import_batch_id,
+        )
+        .where(
+            ImportBatch.id == batch_id,
+            ImportBatch.account_id == account_id,
+        )
     )
 
     total = session.exec(count_statement).one()
 
-    # 3. Fetch errors, newest first
+    # 3. Fetch errors, newest first.
     errors = session.exec(
         statement.order_by(ImportBatchError.id.desc())
     ).all()

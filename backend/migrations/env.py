@@ -7,13 +7,7 @@ from sqlmodel import SQLModel
 from src.database import engine
 
 # Import every model module so SQLModel registers all tables.
-from src.models import account
-from src.models import consumers
-from src.models import materials
-from src.models import suppliers
-from src.models import user_details
-from src.models.warehouse import Warehouse
-from src.models import uploaded_files
+import src.models  # noqa: F401
 
 config = context.config
 

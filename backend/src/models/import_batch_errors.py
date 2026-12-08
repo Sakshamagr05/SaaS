@@ -15,9 +15,16 @@ class ImportBatchError(BaseModel, table=True):
         index=True,
     )
 
+    # Legacy field: retained for existing Purchase Order imports.
     order_number: Optional[str] = Field(
         default=None,
         max_length=50,
+    )
+
+    # Generic identifier for any imported business record.
+    record_identifier: Optional[str] = Field(
+        default=None,
+        max_length=255,
     )
 
     error_type: str = Field(

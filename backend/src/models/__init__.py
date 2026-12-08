@@ -12,6 +12,7 @@ from src.models.inventory import Inventory
 from src.models.inventory_transaction import InventoryTransaction
 from src.models import import_batches
 from src.models import import_batch_errors
+from src.models.uploaded_files import UploadedFile
 
 __all__ = [
     "Account",
@@ -25,5 +26,6 @@ __all__ = [
     "Shipment",
     "ShipmentItem",
     "Inventory",
-    "InventoryTransaction"
+    "InventoryTransaction",
+    "UploadedFile",
 ]

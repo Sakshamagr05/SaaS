@@ -264,7 +264,6 @@ def import_purchase_orders_from_file(
         except ValueError as exc:
             session.rollback()
 
-            # Record the failed import attempt
             rejected_orders.append({
                 "order_number": None,
                 "errors": [{
@@ -275,12 +274,14 @@ def import_purchase_orders_from_file(
 
             save_import_errors(
                 session=session,
+                account_id=account_id,
                 batch_id=batch.id,
                 rejected_orders=rejected_orders,
             )
 
             complete_import_batch(
                 session=session,
+                account_id=account_id,
                 batch_id=batch.id,
                 imported_count=0,
                 rejected_count=preview["total_orders"],
@@ -311,12 +312,14 @@ def import_purchase_orders_from_file(
 
             save_import_errors(
                 session=session,
+                account_id=account_id,
                 batch_id=batch.id,
                 rejected_orders=rejected_orders,
             )
 
             complete_import_batch(
                 session=session,
+                account_id=account_id,
                 batch_id=batch.id,
                 imported_count=0,
                 rejected_count=preview["total_orders"],
@@ -332,6 +335,7 @@ def import_purchase_orders_from_file(
     # 7. Save rejected-order errors
     save_import_errors(
         session=session,
+        account_id=account_id,
         batch_id=batch.id,
         rejected_orders=rejected_orders,
     )
@@ -360,6 +364,7 @@ def import_purchase_orders_from_file(
     # 10. Complete import history
     complete_import_batch(
         session=session,
+        account_id=account_id,
         batch_id=batch.id,
         imported_count=imported_count,
         rejected_count=rejected_count,
@@ -378,7 +383,10 @@ def import_purchase_orders_from_file(
 
     else:
         import_status = "rejected"
-        message = "No purchase orders were imported. All orders were rejected."
+        message = (
+            "No purchase orders were imported. "
+            "All orders were rejected."
+        )
 
     # 12. Return response
     return PurchaseOrderImportResponse(

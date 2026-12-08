@@ -18,7 +18,6 @@ from src.services.imports.history_query_service import (
 )
 
 
-
 router = APIRouter(
     prefix="/accounts/{account_id}/imports",
     tags=["Import History"],
@@ -34,21 +33,22 @@ def list_import_history(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=10, ge=1, le=100),
     status: str | None = Query(default=None),
+    import_type: str | None = Query(default=None),
     session: Session = Depends(get_session),
 ):
     # 1. Validate account
     get_account_or_404(account_id, session)
 
-    # 2. Fetch import history
+    # 2. Fetch account-scoped import history
     history = get_import_history(
         session=session,
         account_id=account_id,
         page=page,
         page_size=page_size,
         status=status,
+        import_type=import_type,
     )
 
-    # 3. Return response
     return history
 
 
@@ -71,14 +71,12 @@ def get_import_history_detail(
         batch_id=batch_id,
     )
 
-    # 3. Handle missing batch
     if not batch:
         raise HTTPException(
             status_code=404,
             detail="Import batch not found.",
         )
 
-    # 4. Return batch details
     return batch
 
 
@@ -94,7 +92,7 @@ def list_import_batch_errors(
     # 1. Validate account
     get_account_or_404(account_id, session)
 
-    # 2. Verify batch belongs to this account
+    # 2. Verify batch ownership
     batch = get_import_batch_detail(
         session=session,
         account_id=account_id,
@@ -107,11 +105,11 @@ def list_import_batch_errors(
             detail="Import batch not found.",
         )
 
-    # 3. Fetch batch errors
+    # 3. Fetch errors with account isolation
     errors = get_import_batch_errors(
         session=session,
+        account_id=account_id,
         batch_id=batch_id,
     )
 
-    # 4. Return errors
     return errors

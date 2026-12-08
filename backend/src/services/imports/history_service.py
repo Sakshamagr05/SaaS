@@ -1,7 +1,7 @@
 
 from datetime import datetime, timezone
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from src.models.import_batches import ImportBatch
 from src.models.import_batch_errors import ImportBatchError
@@ -12,17 +12,27 @@ def create_import_batch(
     account_id: int,
     file_id: int,
     total_rows: int = 0,
-    total_orders: int = 0,
+    total_orders: int | None = None,
+    total_records: int | None = None,
     uploaded_by: int | None = None,
+    import_type: str = "purchase_orders",
 ):
+    # Prefer the generic count; fall back to the legacy PO count.
+    record_count = (
+        total_records
+        if total_records is not None
+        else total_orders if total_orders is not None else 0
+    )
+
     batch = ImportBatch(
         account_id=account_id,
         file_id=file_id,
         uploaded_by=uploaded_by,
-        import_type="purchase_orders",
+        import_type=import_type,
         status="processing",
         total_rows=total_rows,
-        total_orders=total_orders,
+        total_orders=total_orders if total_orders is not None else 0,
+        total_records=record_count,
         imported_count=0,
         rejected_count=0,
     )
@@ -36,13 +46,21 @@ def create_import_batch(
 
 def complete_import_batch(
     session: Session,
+    account_id: int,
     batch_id: int,
     imported_count: int,
     rejected_count: int,
     total_rows: int | None = None,
     total_orders: int | None = None,
+    total_records: int | None = None,
 ):
-    batch = session.get(ImportBatch, batch_id)
+    # Fetch batch with tenant isolation.
+    statement = select(ImportBatch).where(
+        ImportBatch.id == batch_id,
+        ImportBatch.account_id == account_id,
+    )
+
+    batch = session.exec(statement).first()
 
     if not batch:
         raise ValueError("Import batch not found.")
@@ -55,6 +73,13 @@ def complete_import_batch(
 
     if total_orders is not None:
         batch.total_orders = total_orders
+
+        # Maintain generic count for legacy PO callers.
+        if total_records is None:
+            batch.total_records = total_orders
+
+    if total_records is not None:
+        batch.total_records = total_records
 
     if imported_count > 0 and rejected_count > 0:
         batch.status = "partial_success"
@@ -76,15 +101,41 @@ def complete_import_batch(
 
 def save_import_errors(
     session: Session,
+    account_id: int,
     batch_id: int,
-    rejected_orders: list[dict],
+    rejected_records: list[dict] | None = None,
+    *,
+    rejected_orders: list[dict] | None = None,
 ):
+    # Support both generic records and legacy PO callers.
+    records = (
+        rejected_records
+        if rejected_records is not None
+        else rejected_orders or []
+    )
+
+    # Verify batch ownership before saving errors.
+    batch_statement = select(ImportBatch).where(
+        ImportBatch.id == batch_id,
+        ImportBatch.account_id == account_id,
+    )
+
+    batch = session.exec(batch_statement).first()
+
+    if not batch:
+        raise ValueError("Import batch not found.")
+
     errors_to_save = []
 
-    for order in rejected_orders:
-        order_number = order.get("order_number")
+    for record in records:
+        record_identifier = (
+            record.get("record_identifier")
+            or record.get("order_number")
+        )
 
-        for error_group in order.get("errors", []):
+        order_number = record.get("order_number")
+
+        for error_group in record.get("errors", []):
             row_number = error_group.get("row_number")
 
             for message in error_group.get("errors", []):
@@ -105,6 +156,7 @@ def save_import_errors(
                 error = ImportBatchError(
                     import_batch_id=batch_id,
                     order_number=order_number,
+                    record_identifier=record_identifier,
                     error_type=error_type,
                     row_number=row_number,
                     error_message=message,
