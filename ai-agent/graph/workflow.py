@@ -6,7 +6,7 @@ from graph.mapping_node import mapping_node
 from graph.validation_node import validation_node
 from graph.quality_node import quality_node
 from graph.retry_node import retry_node
-
+from graph.memory_node import mapping_memory_node
 from graph.routers import (
     route_after_mapping,
     route_after_validation,
@@ -30,9 +30,13 @@ def build_mapping_graph():
     workflow.add_node("retry", retry_node)
     workflow.add_node("complete", mapping_complete_node)
     workflow.add_node("human_review", human_review_node)
+    workflow.add_node("memory", mapping_memory_node)
 
     # Starting point.
-    workflow.set_entry_point("mapping")
+    workflow.set_entry_point("memory")
+
+    # Memory → AI Mapping.
+    workflow.add_edge("memory", "mapping")
 
     # Route after mapping generation.
     workflow.add_conditional_edges(

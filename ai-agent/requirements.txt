@@ -8,3 +8,7 @@ python-dotenv
 pydantic
 pandas
 openpyxl
+sqlmodel
+pymysql
+alembic
+uuid6

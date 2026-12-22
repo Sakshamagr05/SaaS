@@ -1,6 +1,7 @@
 
 from fastapi import FastAPI
 from api.approval import router as approval_router
+from api.mapping import router as mapping_router
 
 app = FastAPI(
     title="ProcureWise AI Agent",
@@ -9,7 +10,7 @@ app = FastAPI(
 )
 
 app.include_router(approval_router)
-
+app.include_router(mapping_router)
 
 @app.get("/")
 def root():

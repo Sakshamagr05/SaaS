@@ -96,7 +96,20 @@ class MappingQualityService:
                         "field": field.name,
                     })
 
-        # Remove duplicate unmapped column entries.
+       
+        # Identify source columns mapped successfully
+        # across all target entities.
+        mapped_source_columns = {
+            (
+                field_mapping.source_column.sheet_name,
+                field_mapping.source_column.column_id,
+            )
+            for entity_mapping in mapping_result.entity_mappings
+            for field_mapping in entity_mapping.field_mappings
+            if field_mapping.status == "mapped"
+        }
+
+        # Remove columns that are mapped in another entity.
         unique_unmapped = {}
 
         for column in unmapped_columns:
@@ -104,9 +117,12 @@ class MappingQualityService:
                 column.get("sheet_name"),
                 column.get("column_id"),
             )
-            unique_unmapped[key] = column
+
+            if key not in mapped_source_columns:
+                unique_unmapped[key] = column
 
         unmapped_columns = list(unique_unmapped.values())
+
 
         # Check relationships when both related entities are mapped.
         missing_relationships = []
@@ -327,6 +343,7 @@ class MappingQualityService:
                 not required_fields_missing
                 and not low_confidence_mappings
                 and not review_mappings
+                and not unmapped_columns
                 and not missing_relationships
             ),
             "total_mappings": total_mappings,

@@ -14,6 +14,7 @@ class MappingService:
         target_schema: TargetSchema,
         previous_mapping: dict | None = None,
         validation_errors: list[str] | None = None,
+        mapping_suggestions: list[dict] | None = None,
     ) -> MappingResult:
 
         # Build the mapping prompt.
@@ -22,6 +23,7 @@ class MappingService:
             target_schema=target_schema,
             previous_mapping=previous_mapping,
             validation_errors=validation_errors,
+            mapping_suggestions=mapping_suggestions,
         )
 
         prompt += f"""

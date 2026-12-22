@@ -4,11 +4,13 @@ import json
 from graph.workflow import mapping_graph
 from services.profiling_service import FileProfilingService
 from services.schema_provider import SchemaProvider
-
-
+from uuid import UUID
+account_id = UUID("019b1234-5678-7abc-8def-123456789012")
+# account_id = UUID("019b1234-5678-7abc-8def-123456789099")
 # 1. Profile the source file.
 file_profile = FileProfilingService.profile_file(
-    "tests/sample_data.csv"
+    "tests/sample_suppliers.xlsx",
+    sheet_name="Suppliers",
 )
 
 # 2. Load the target schema.
@@ -16,6 +18,7 @@ target_schema = SchemaProvider.get_procurement_schema()
 
 # 3. Prepare initial graph state.
 initial_state = {
+    "account_id": account_id,
     "file_profile": file_profile,
     "target_schema": target_schema,
     "mapping_result": None,
@@ -26,6 +29,8 @@ initial_state = {
     "max_retries": 2,
     "error": None,
     "status": "started",
+    "mapping_suggestions": [],
+    
 }
 
 # 4. Execute the LangGraph workflow.

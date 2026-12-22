@@ -25,7 +25,7 @@ class MappingApprovalCreate(BaseModel):
     """
     Data required to create a mapping approval record.
     """
-
+    account_id: UUID
     import_batch_id: UUID
     mapping_result: MappingResult
     file_profile: dict

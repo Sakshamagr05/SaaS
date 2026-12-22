@@ -1,7 +1,8 @@
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Depends
 
 from pydantic import BaseModel, Field
+from sqlmodel import Session
 from schemas.approval import (
     MappingApprovalCreate,
     MappingApprovalRead,
@@ -9,6 +10,7 @@ from schemas.approval import (
     MappingApprovalHistory
 )
 
+from database import get_session
 from services.schema_provider import SchemaProvider
 from services.approval_service import ApprovalService
 from uuid import UUID
@@ -24,40 +26,46 @@ router = APIRouter(
 approval_service = ApprovalService()
 
 
-@router.post(
-    "",
-    response_model=MappingApprovalRead,
-    status_code=status.HTTP_201_CREATED,
-)
-def create_approval(data: MappingApprovalCreate):
-    """
-    Create an approval record for an AI-generated mapping.
-    """
-
+@router.post("", response_model=MappingApprovalRead)
+def create_approval(
+    data: MappingApprovalCreate,
+    session: Session = Depends(get_session),
+):
     try:
-        return approval_service.create_approval(data)
-
-    except ValueError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(exc),
+        return approval_service.create_approval(
+            session=session,
+            data=data,
         )
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @router.get(
     "/{approval_id}",
     response_model=MappingApprovalRead,
 )
-def get_approval(approval_id: UUID):
+def get_approval(
+    approval_id: UUID,
+    session: Session = Depends(get_session),
+):
     """
-    Retrieve an approval record by ID.
+    Retrieve an approval record from the database.
     """
 
     try:
-        return approval_service.get_approval(approval_id)
+        return approval_service.get_approval(
+            session=session,
+            approval_id=approval_id,
+        )
 
     except ValueError as exc:
+        error_status = (
+            status.HTTP_404_NOT_FOUND
+            if str(exc) == "Mapping approval record not found."
+            else status.HTTP_400_BAD_REQUEST
+        )
+
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=error_status,
             detail=str(exc),
         )
 
@@ -69,6 +77,7 @@ def get_approval(approval_id: UUID):
 def update_approval_mapping(
     approval_id: UUID,
     data: MappingApprovalUpdate,
+    session: Session = Depends(get_session),
 ):
     """
     Update the mapping and reset its approval status.
@@ -78,6 +87,7 @@ def update_approval_mapping(
         target_schema = SchemaProvider.get_procurement_schema()
 
         return approval_service.update_mapping(
+            session=session,
             approval_id=approval_id,
             data=data,
             target_schema=target_schema,
@@ -97,12 +107,14 @@ def update_approval_mapping(
             detail=error_message,
         )
 
-
 @router.post(
     "/{approval_id}/approve",
     response_model=MappingApprovalRead,
 )
-def approve_mapping(approval_id: UUID):
+def approve_mapping(
+    approval_id: UUID,
+    session: Session = Depends(get_session),
+):
     """
     Approve the current mapping version.
     """
@@ -111,6 +123,7 @@ def approve_mapping(approval_id: UUID):
         target_schema = SchemaProvider.get_procurement_schema()
 
         return approval_service.approve_mapping(
+            session=session,
             approval_id=approval_id,
             target_schema=target_schema,
         )
@@ -120,7 +133,11 @@ def approve_mapping(approval_id: UUID):
 
         error_status = (
             status.HTTP_404_NOT_FOUND
-            if error_message == "Mapping approval record not found."
+            if error_message in (
+                "Mapping approval record not found.",
+                "Current mapping version not found.",
+                "Original mapping version not found.",
+            )
             else status.HTTP_400_BAD_REQUEST
         )
 
@@ -128,6 +145,7 @@ def approve_mapping(approval_id: UUID):
             status_code=error_status,
             detail=error_message,
         )
+
 
 
 @router.post(
@@ -137,48 +155,55 @@ def approve_mapping(approval_id: UUID):
 def reject_mapping(
     approval_id: UUID,
     data: MappingRejectionRequest,
+    session: Session = Depends(get_session),
 ):
-    """
-    Reject the current mapping version.
-    """
-
     try:
         return approval_service.reject_mapping(
+            session=session,
             approval_id=approval_id,
             reason=data.reason,
         )
 
-    except ValueError as exc:
-        error_message = str(exc)
+    except ValueError as e:
+        message = str(e)
 
-        error_status = (
-            status.HTTP_404_NOT_FOUND
-            if error_message == "Mapping approval record not found."
-            else status.HTTP_400_BAD_REQUEST
-        )
+        if message in (
+            "Mapping approval record not found.",
+            "Current mapping version not found.",
+            "Original mapping version not found.",
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=message,
+            )
 
         raise HTTPException(
-            status_code=error_status,
-            detail=error_message,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=message,
         )
+
+
 
 
 @router.get(
     "/{approval_id}/history",
     response_model=list[MappingApprovalHistory],
 )
-def get_approval_history(approval_id: UUID):
-    """
-    Retrieve the history of an approval record.
-    """
-
+def get_approval_history(
+    approval_id: UUID,
+    session: Session = Depends(get_session),
+):
     try:
-        return approval_service.get_history(approval_id)
+        return approval_service.get_history(
+            session=session,
+            approval_id=approval_id,
+        )
 
-    except ValueError as exc:
+    except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=str(exc),
+            detail=str(e),
         )
+
 
 

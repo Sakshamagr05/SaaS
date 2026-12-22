@@ -37,6 +37,7 @@ class MappingPrompt:
         target_schema: TargetSchema,
         previous_mapping: dict | None = None,
         validation_errors: list[str] | None = None,
+        mapping_suggestions: list[dict] | None = None,
     ) -> str:
 
         source_data = json.dumps(
@@ -63,6 +64,12 @@ class MappingPrompt:
 
         validation_error_data = json.dumps(
             validation_errors or [],
+            indent=2,
+            default=str,
+        )
+
+        mapping_suggestions_data = json.dumps(
+            mapping_suggestions or [],
             indent=2,
             default=str,
         )
@@ -259,7 +266,34 @@ Additional requirements:
 - Return only information supported by the source profile
   and target schema.
 
-## 9. CORRECTION AND RETRY INSTRUCTIONS
+## 9. APPROVED MAPPING MEMORY
+
+The following mappings were previously approved by the user
+for this account:
+
+{mapping_suggestions_data}
+
+Rules:
+
+1. Treat these mappings as historical suggestions, not guaranteed
+   correct mappings.
+2. Prefer a previous mapping when the source column, target entity,
+   and target field are compatible with the current data.
+3. Verify every suggested mapping against the current source profile
+   and available target schema.
+4. Never reuse a mapping if its target entity or field is unavailable.
+5. Never copy foreign-key lookup metadata unless it exactly matches
+   the current target schema.
+6. Do not force a mapping based only on a similar column name.
+7. If memory conflicts with current source data, prioritize the
+   current source data.
+8. Memory suggestions must not override validation errors or
+   correction instructions.
+9. Use historical confidence as supporting evidence, not as the
+   final confidence score.
+10. If no useful memory exists, generate mappings normally.  
+
+## 10. CORRECTION AND RETRY INSTRUCTIONS
 
 Previous mapping:
 

@@ -1,5 +1,6 @@
 
-from typing import TypedDict, Any
+from typing import TypedDict, Any, NotRequired
+from uuid import UUID
 
 from schemas.mapping import MappingResult
 from schemas.target_schema import TargetSchema
@@ -10,6 +11,10 @@ class MappingAgentState(TypedDict):
     # Input data
     file_profile: dict
     target_schema: TargetSchema
+    account_id: NotRequired[UUID]
+
+    # Mapping memory
+    mapping_suggestions: NotRequired[list[dict[str, Any]]]
 
     # AI mapping result
     mapping_result: MappingResult | None

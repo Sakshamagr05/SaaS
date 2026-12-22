@@ -194,6 +194,7 @@ class FileProfilingService:
                 and series.notna().any()
             )
 
+
             constant_value = None
 
             if is_constant:

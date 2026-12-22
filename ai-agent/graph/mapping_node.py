@@ -31,6 +31,7 @@ def mapping_node(state: MappingAgentState) -> dict:
             target_schema=state["target_schema"],
             previous_mapping=previous_mapping,
             validation_errors=validation_errors,
+            mapping_suggestions=state.get("mapping_suggestions", []),
         )
 
         print("AI Mapping Node: Mapping generated successfully")
